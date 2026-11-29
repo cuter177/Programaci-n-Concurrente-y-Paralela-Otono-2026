@@ -389,7 +389,10 @@ static void op6_palabra_en_texto(void) {
         return;
     }
 
-    size_t tope = (plen <= len) ? len - plen + 1 : 0;
+    size_t tope = 0;
+    if (plen <= len)
+      tope = len - plen + 1;   
+    
     int encontrada = 0;
 
     #pragma omp parallel for reduction(+:encontrada)
@@ -590,7 +593,9 @@ static void op9_contar_palabra(void) {
         return;
     }
 
-    size_t tope = (plen <= len) ? len - plen + 1 : 0;
+    size_t tope = 0;
+    if (plen <= len)
+      tope = len - plen + 1;   
     size_t apariciones = 0;
 
     #pragma omp parallel for reduction(+:apariciones)
