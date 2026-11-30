@@ -82,7 +82,9 @@ public class PruebaConsultas {
     }
 
     private static void prepararDatos(Clinica c) {
-        LocalDate fechaVacuna = Utilidades.parsearFecha("10/10/2026");
+        // Todos los pacientes nacen como muy tarde hoy, así que vacunar hoy
+        // respeta el rango nacimiento..fechaActual.
+        LocalDate fechaVacuna = HOY;
         for (int i = 0; i < 100; ++i) {
             String nombre = String.format("P%02d", i);
             LocalDate nacimiento = HOY.minusYears(i % 10);

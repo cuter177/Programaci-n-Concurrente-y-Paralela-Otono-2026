@@ -127,6 +127,14 @@ public class ServidorTCP {
                             clinica.contarVacunasSiguienteMes(p[1])));
                 case "VACUNADOS_MES":
                     return Protocolo.lista(clinica.vacunadosDelMes());
+                case "VACUNAS":
+                    return Protocolo.lista(clinica.vacunasDisponibles());
+                case "FECHA_NACIMIENTO": {
+                    Protocolo.requerir(p, 2);
+                    LocalDate nacimiento = clinica.fechaNacimiento(Protocolo.entero(p[1]));
+                    return nacimiento == null ? Protocolo.ok("0")
+                            : Protocolo.ok(Utilidades.formatearFecha(nacimiento));
+                }
                 case "INDICE_ID":
                     Protocolo.requerir(p, 2);
                     return Protocolo.ok(String.valueOf(

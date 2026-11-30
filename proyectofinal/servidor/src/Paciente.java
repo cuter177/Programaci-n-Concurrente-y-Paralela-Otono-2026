@@ -127,6 +127,44 @@ public class Paciente {
                 + "; " + formatoLista(recibidas) + "; " + formatoLista(proximas);
     }
 
+    /**
+     * Ficha legible para el usuario: usa los atributos del paciente y la fecha
+     * recibida para calcular la edad. A diferencia de toString(), no es una
+     * línea de archivo ni un elemento de listado, sino una vista detallada.
+     */
+    public synchronized String ficha(LocalDate hoy) {
+        Objects.requireNonNull(hoy, "La fecha no puede ser null");
+        StringBuilder texto = new StringBuilder();
+        texto.append("FICHA DEL PACIENTE\n")
+                .append("------------------------------\n")
+                .append(String.format("%-20s %s\n", "Id:", id))
+                .append(String.format("%-20s %s\n", "Nombre:", nombre))
+                .append(String.format("%-20s %s\n", "Nacimiento:",
+                        Utilidades.formatearFecha(fechaNacimiento)))
+                .append(String.format("%-20s %s\n", "Edad:",
+                        Utilidades.calcularEdad(fechaNacimiento, hoy)
+                                + " anios (al " + Utilidades.formatearFecha(hoy) + ")"))
+                .append(String.format("%-20s %d\n", "Vacunas recibidas:", recibidas.size()));
+        if (recibidas.isEmpty()) {
+            texto.append("  (ninguna)\n");
+        } else {
+            for (int i = 0; i < recibidas.size(); ++i) {
+                texto.append("  ").append(i + 1).append(") ").append(recibidas.get(i))
+                        .append('\n');
+            }
+        }
+        texto.append(String.format("%-20s %d\n", "Vacunas proximas:", proximas.size()));
+        if (proximas.isEmpty()) {
+            texto.append("  (ninguna)\n");
+        } else {
+            for (int i = 0; i < proximas.size(); ++i) {
+                texto.append("  ").append(i + 1).append(") ").append(proximas.get(i))
+                        .append('\n');
+            }
+        }
+        return texto.toString().stripTrailing();
+    }
+
     private static String formatoArchivo(List<Vacuna> lista) {
         StringBuilder texto = new StringBuilder();
         for (int i = 0; i < lista.size(); ++i) {

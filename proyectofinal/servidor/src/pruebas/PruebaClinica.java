@@ -102,6 +102,56 @@ public class PruebaClinica {
         check(vacunados.size() == 1 && vacunados.get(0).contains("Juan (7 anios)")
                 && vacunados.get(0).contains("influenza"), "pacientes vacunados en el mes");
 
+        // La lista de vacunas disponibles reúne recibidas y próximas, sin repetir
+        // nombres aunque difieran en mayúsculas ("SARAMPION" vs "sarampion").
+        c.registrarAplicacionVacuna(3,
+                new Vacuna("SARAMPION", Utilidades.parsearFecha("13/10/2026")));
+        check(c.vacunasDisponibles().equals(List.of("difteria", "hepatitis B", "influenza",
+                "sarampion", "tetanos", "triple viral", "varicela")),
+                "vacunas disponibles únicas y ordenadas");
+
+        try {
+            c.agregarVacunaProxima(1,
+                    new Vacuna("atrasada", Utilidades.parsearFecha("01/01/2020")));
+            throw new AssertionError("Fallo: se aceptó una vacuna próxima en el pasado");
+        } catch (IllegalArgumentException esperado) {
+            // La clinica debe rechazarla con un mensaje claro.
+        }
+        check(c.agregarVacunaProxima(1, new Vacuna("hoy", HOY)),
+                "vacuna próxima el mismo día sí se permite");
+
+        check(Utilidades.formatearFecha(c.fechaNacimiento(1)).equals("27/09/2020"),
+                "fecha de nacimiento por id");
+        check(c.fechaNacimiento(99) == null, "fecha de nacimiento de id inexistente");
+
+        for (String fechaMala : List.of("01/01/2019", "14/10/2026")) {
+            try {
+                c.registrarAplicacionVacuna(1,
+                        new Vacuna("mala", Utilidades.parsearFecha(fechaMala)));
+                throw new AssertionError("Fallo: se aceptó vacuna recibida en " + fechaMala);
+            } catch (IllegalArgumentException esperado) {
+                // Fuera del rango nacimiento..hoy.
+            }
+        }
+        check(c.registrarAplicacionVacuna(2,
+                new Vacuna("nacimiento", Utilidades.parsearFecha("14/04/2019"))),
+                "vacuna recibida el día del nacimiento");
+        check(c.registrarAplicacionVacuna(2, new Vacuna("hoyRecibida", HOY)),
+                "vacuna recibida hoy");
+        try {
+            c.modificarVacunaDePaciente("juan", "nacimiento",
+                    new Vacuna("nacimiento", Utilidades.parsearFecha("14/10/2026")));
+            throw new AssertionError("Fallo: se aceptó una modificación con fecha futura");
+        } catch (IllegalArgumentException esperado) {
+            // La modificación aplica la misma regla.
+        }
+
+        String ficha = c.informacion(1);
+        check(ficha != null && ficha.contains("FICHA DEL PACIENTE")
+                && ficha.contains("Id:") && ficha.contains("Nieves")
+                && ficha.contains("Edad:") && ficha.contains("hepatitis B")
+                && ficha.contains("varicela"), "ficha legible con los atributos del paciente");
+
         check(c.informacion(99) == null, "información de id inexistente");
     }
 

@@ -60,6 +60,17 @@ public class PruebaServidor {
     private static void probarOrdenesBasicas(int puerto) throws IOException {
         check(enviar(puerto, "ALTA", "Ana", "01/01/2015").equals("OK|1"), "ALTA id 1");
         check(enviar(puerto, "ALTA", "Luis", "02/02/2016").equals("OK|2"), "ALTA id 2");
+        check(enviar(puerto, "VACUNAS").equals("OK|0"), "sin vacunas al inicio");
+        check(enviar(puerto, "VACUNA_PROXIMA", "1", "atrasada", "01/01/2020")
+                .startsWith("ERR|"), "fecha pasada en vacuna próxima");
+        check(enviar(puerto, "FECHA_NACIMIENTO", "1").equals("OK|01/01/2015"),
+                "fecha de nacimiento por id");
+        check(enviar(puerto, "FECHA_NACIMIENTO", "99").equals("OK|0"),
+                "fecha de nacimiento inexistente");
+        check(enviar(puerto, "VACUNA_RECIBIDA", "1", "mala", "01/01/2010")
+                .startsWith("ERR|"), "recibida antes de nacer");
+        check(enviar(puerto, "VACUNA_RECIBIDA", "1", "mala", "14/10/2026")
+                .startsWith("ERR|"), "recibida en el futuro");
 
         String info = enviar(puerto, "INFO", "1");
         check(info.startsWith("OK|") && info.contains("Ana"), "INFO de Ana");
@@ -68,6 +79,7 @@ public class PruebaServidor {
                 "registrar vacuna recibida");
         check(enviar(puerto, "CANT_RECIBIDAS", "1").equals("OK|1"), "contar recibidas");
         check(enviar(puerto, "CANT_PROXIMAS", "1").equals("OK|0"), "contar próximas");
+        check(enviar(puerto, "VACUNAS").equals("OK|1|gripe"), "lista con una vacuna");
         check(enviar(puerto, "NOMBRES").equals("OK|2|Ana|Luis"), "nombres alfabéticos");
         check(enviar(puerto, "MOSTRAR", "0").startsWith("OK|2|"), "mostrarTodo");
         check(enviar(puerto, "TOTAL").equals("OK|2"), "total de pacientes");
@@ -88,12 +100,29 @@ public class PruebaServidor {
         check(enviar(puerto, "INEXISTENTE").startsWith("ERR|"), "orden desconocida");
         check(enviar(puerto, "SALIR").equals("OK|adios"), "SALIR");
 
-        // El toString() de Paciente contiene " | " y los textos del mes contienen saltos.
+        // La ficha de INFO y los textos del mes contienen saltos de línea.
         check(enviar(puerto, "VACUNA_RECIBIDA", "1", "tetanos", "01/01/2026").equals("OK|1"),
                 "segunda vacuna");
+        check(enviar(puerto, "VACUNAS").equals("OK|2|gripe|tetanos"),
+                "lista con dos vacunas");
+        check(enviar(puerto, "VACUNA_PROXIMA", "1", "futura", "14/10/2026")
+                .equals("OK|1"), "fecha futura en vacuna próxima");
+        check(enviar(puerto, "VACUNA_RECIBIDA", "2", "gripe", "02/02/2016")
+                .equals("OK|1"), "recibida el día del nacimiento");
+        check(enviar(puerto, "MODIFICAR_VACUNA", "Ana", "gripe", "gripe", "14/10/2026")
+                .startsWith("ERR|"), "modificar con fecha futura");
         String respuestaInfo = enviar(puerto, "INFO", "1");
-        check(respuestaInfo.contains("\\|"), "el '|' interno viaja escapado");
-        check(Protocolo.separar(respuestaInfo)[1].contains(" | "), "el '|' interno se recupera");
+        check(respuestaInfo.contains("\\n"), "los saltos de la ficha viajan escapados");
+        String ficha = Protocolo.separar(respuestaInfo)[1];
+        check(ficha.contains("FICHA DEL PACIENTE") && ficha.contains("gripe")
+                && ficha.contains("tetanos"), "la ficha muestra los atributos del paciente");
+
+        // El carácter separador del protocolo también debe sobrevivir al viaje.
+        String escapado = Protocolo.codificar("a|b\\c\nd");
+        check(escapado.contains("\\|") && escapado.contains("\\\\")
+                && escapado.contains("\\n"), "escapado de '|', '\\' y salto de línea");
+        check(Protocolo.separar("OK|" + escapado)[1].equals("a|b\\c\nd"),
+                "separar recupera los caracteres escapados");
 
         String respuestaMes = enviar(puerto, "VACUNADOS_MES");
         check(respuestaMes.contains("\\n"), "el salto de línea viaja escapado");

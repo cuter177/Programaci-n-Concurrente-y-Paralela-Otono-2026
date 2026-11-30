@@ -96,12 +96,17 @@ public class Clinica {
         if (p == null) {
             return false;
         }
+        validarFechaRecibida(p, vacuna);
         p.agregarVacunaRecibida(vacuna);
         guardar();
         return true;
     }
 
     public boolean agregarVacunaProxima(int id, Vacuna vacuna) {
+        if (vacuna.getFecha().isBefore(getFechaActual())) {
+            throw new IllegalArgumentException(
+                    "La fecha de una vacuna próxima no puede ser anterior a la fecha actual");
+        }
         Paciente p = porId(id);
         if (p == null) {
             return false;
@@ -158,7 +163,31 @@ public class Clinica {
 
     public String informacion(int id) {
         Paciente p = porId(id);
-        return p == null ? null : p.toString();
+        return p == null ? null : p.ficha(getFechaActual());
+    }
+
+    /** Fecha de nacimiento de un paciente, o null si el id no existe. */
+    public LocalDate fechaNacimiento(int id) {
+        Paciente p = porId(id);
+        return p == null ? null : p.getFechaNacimiento();
+    }
+
+    /**
+     * Una vacuna recibida solo puede fecharse entre el nacimiento del paciente
+     * y la fecha actual (ambos límites incluidos).
+     */
+    private void validarFechaRecibida(Paciente paciente, Vacuna vacuna) {
+        LocalDate fecha = vacuna.getFecha();
+        LocalDate nacimiento = paciente.getFechaNacimiento();
+        LocalDate hoy = getFechaActual();
+        if (fecha.isBefore(nacimiento)) {
+            throw new IllegalArgumentException("La fecha de la vacuna recibida no puede ser "
+                    + "anterior al nacimiento (" + Utilidades.formatearFecha(nacimiento) + ")");
+        }
+        if (fecha.isAfter(hoy)) {
+            throw new IllegalArgumentException("La fecha de la vacuna recibida no puede ser "
+                    + "posterior a la fecha actual (" + Utilidades.formatearFecha(hoy) + ")");
+        }
     }
 
     /** Útil para pruebas y para el protocolo: tamaño de las listas de un paciente. */
@@ -192,6 +221,7 @@ public class Clinica {
         if (p == null) {
             return false;
         }
+        validarFechaRecibida(p, nueva);
         boolean ok = p.modificarVacunaRecibida(nombreVacuna, nueva);
         if (ok) {
             guardar();
@@ -401,6 +431,48 @@ public class Clinica {
             resultado.add(v.texto());
         }
         return resultado;
+    }
+
+    // ---------- 15. Vacunas disponibles en la clínica ----------
+
+    /**
+     * Nombres distintos de las vacunas recibidas y próximas de todos los
+     * pacientes, en orden alfabético. Construye la lista de la misma forma que
+     * las demás consultas: 5 trozos independientes que se juntan al final.
+     */
+    public List<String> vacunasDisponibles() {
+        List<Paciente> fuente = instantanea();
+        List<List<String>> partes = enCincoPartes(fuente, (inicio, fin) -> {
+            List<String> locales = new ArrayList<>();
+            for (int i = inicio; i < fin; ++i) {
+                Paciente p = fuente.get(i);
+                for (Vacuna v : p.getVacunasRecibidas()) {
+                    agregarSiNuevo(locales, v.getNombre());
+                }
+                for (Vacuna v : p.getVacunasProximas()) {
+                    agregarSiNuevo(locales, v.getNombre());
+                }
+            }
+            return locales;
+        });
+        List<String> nombres = new ArrayList<>();
+        for (List<String> parte : partes) {
+            for (String nombre : parte) {
+                agregarSiNuevo(nombres, nombre);
+            }
+        }
+        nombres.sort(Comparator.comparing(Utilidades::claveOrden));
+        return nombres;
+    }
+
+    /** Añade el nombre solo si no está ya (comparando sin importar mayúsculas). */
+    private static void agregarSiNuevo(List<String> nombres, String nombre) {
+        for (String existente : nombres) {
+            if (Utilidades.mismoNombre(existente, nombre)) {
+                return;
+            }
+        }
+        nombres.add(nombre);
     }
 
     // ---------- Búsquedas ----------
