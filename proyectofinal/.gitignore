@@ -1,0 +1,7 @@
+# Archivos compilados (se regeneran con javac -d out)
+servidor/out/
+cliente/out/
+
+# Configuración de red generada por servidor.sh (específica de cada máquina)
+scripts/.servidor.conf
+scripts/.servidor.conf.*
